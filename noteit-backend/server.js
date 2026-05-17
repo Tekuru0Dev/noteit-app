@@ -11,8 +11,19 @@ const notesRoutes = require('./routes/notes');
 const app = express();
 
 // Middleware
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:3000',
+  /\.vercel\.app$/,
+];
 app.use(cors({
-  origin: ['http://localhost:5173', 'http://localhost:3000'],
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true); // allow non-browser requests
+    const allowed = allowedOrigins.some((o) =>
+      typeof o === 'string' ? o === origin : o.test(origin)
+    );
+    callback(allowed ? null : new Error('Not allowed by CORS'), allowed);
+  },
   credentials: true,
 }));
 app.use(express.json());
@@ -49,3 +60,6 @@ mongoose
     console.error('❌ MongoDB connection error:', err.message);
     console.error('💡 Tip: Make sure MongoDB is running locally, or update MONGO_URI in .env to use MongoDB Atlas');
   });
+
+// Export for Vercel serverless
+module.exports = app;
